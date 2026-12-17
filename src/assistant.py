@@ -301,3 +301,36 @@ def chat(
             })
 
     return {"reply": "Sorry, I couldn't finish that. Please try rephrasing.", "actions": actions}
+
+
+def summarize_insights(metrics: Dict[str, Any]) -> str:
+    """Ask the configured model to explain precomputed, trusted spending metrics."""
+    messages = [
+        {"role": "system", "content": (
+            "You are a personal finance assistant. Summarize only the supplied metrics. "
+            "Do not invent amounts, causes, or advice unsupported by the data. "
+            "Be concise and use Indian rupees."
+        )},
+        {"role": "user", "content": json.dumps(metrics, ensure_ascii=False)},
+    ]
+    if GROQ_API_KEY:
+        response = httpx.post(
+            GROQ_URL,
+            headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+            json={"model": GROQ_MODEL, "messages": messages, "temperature": 0.2},
+            timeout=45,
+        )
+        response.raise_for_status()
+        summary = response.json()["choices"][0]["message"].get("content")
+    else:
+        response = httpx.post(
+            f"{OLLAMA_HOST}/api/chat",
+            json={"model": OLLAMA_MODEL, "messages": messages, "stream": False,
+                  "options": {"temperature": 0.2}},
+            timeout=90,
+        )
+        response.raise_for_status()
+        summary = response.json().get("message", {}).get("content")
+    if not summary or not summary.strip():
+        raise ValueError("The model returned an empty insight")
+    return summary.strip()

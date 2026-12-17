@@ -4,3 +4,6 @@ __pycache__/
 .pytest_cache/
 data/expenses.json
 data/expenses_*.json
+data/*.sqlite3
+data/*.sqlite3-shm
+data/*.sqlite3-wal
